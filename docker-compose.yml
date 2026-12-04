@@ -9,8 +9,11 @@ services:
     volumes:
       - db-data:/app/data
       - ./app/backend/logs:/app/logs
+      - ./app/backend/backups:/app/backups
     environment:
       - DATABASE_URL=sqlite:///./data/kakeibo.db
+      - BACKUP_DIR=/app/backups
+      - BACKUP_KEEP=10
       - OCR_SERVICE_URL=http://ocr:8002
       - OCR_REQUEST_TIMEOUT=30
     restart: unless-stopped

@@ -8,3 +8,6 @@ __pycache__/
 # Node
 node_modules/
 dist/
+
+# DB backups (bind-mounted from the backend container)
+app/backend/backups/

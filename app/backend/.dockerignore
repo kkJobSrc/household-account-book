@@ -8,6 +8,7 @@ __pycache__
 # local runtime artifacts
 logs
 data
+backups
 
 .git
 .gitignore
