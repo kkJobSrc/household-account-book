@@ -23,6 +23,38 @@ docker compose up -d
 | バックエンド API | http://localhost:8000 |
 | MCP サーバー | http://localhost:8001/mcp |
 
+## DB バックアップ
+
+backend コンテナの起動時（マイグレーション適用前）に、SQLite の backup API で DB を自動バックアップします（WAL 未反映の書き込みも含まれます）。
+
+| 項目 | 内容 |
+|---|---|
+| 保存先 | `app/backend/backups/kakeibo.db.bak.<YYYYmmddHHMMSS>`（コンテナ内 `/app/backups`、Docker ボリュームの外） |
+| 保持世代 | 直近 10 個（`docker-compose.yml` の `BACKUP_KEEP` で変更可）。超えた分は古い順に自動削除 |
+| 時刻 | コンテナの時刻（UTC） |
+
+### 復元手順
+
+```bash
+# 1. backend を停止する（停止時に WAL がチェックポイントされる）
+docker compose stop backend
+
+# 2. 復元したいバックアップを DB ボリュームへ上書きコピーし、古い WAL/SHM を削除する
+#    （--entrypoint で起動時バックアップ・マイグレーションを通さずに実行する）
+docker compose run --rm --no-deps --entrypoint sh backend -c \
+  "cp /app/backups/kakeibo.db.bak.<YYYYmmddHHMMSS> /app/data/kakeibo.db \
+   && rm -f /app/data/kakeibo.db-wal /app/data/kakeibo.db-shm"
+
+# 3. backend を起動する（起動時に必要なマイグレーションが適用される）
+docker compose start backend
+```
+
+復元前の DB も残しておきたい場合は、手順 1 の後に次のコマンドで手動バックアップを取ってください。
+
+```bash
+docker compose run --rm --no-deps --entrypoint python backend scripts/backup_db.py
+```
+
 ## MCP サーバー
 
 Claude Code や VS Code Copilot Chat から家計簿の操作ができる MCP サーバーを同梱しています。
